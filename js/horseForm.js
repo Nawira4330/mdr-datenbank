@@ -1065,6 +1065,9 @@ async function performSave(formData, payload, session, targetId, beforeRecord) {
     payload.image_url = beforeRecord.image_url;
   }
 
+  // Besitzername einheitlich schreiben (z.B. "nawira13" -> "Nawira13"), siehe canonicalOwner.
+  if (payload.owner) payload.owner = await canonicalOwner(payload.owner);
+
   let error;
   let insertedId;
   if (targetId) {

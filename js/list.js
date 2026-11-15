@@ -985,12 +985,14 @@ function populateFilterOptions() {
   const data = allHorsesCache;
   if (!data) return;
 
-  fillSelect('#f-owner', [...new Set(data.map((d) => d.owner).filter(Boolean))].sort());
+  // Besitzer je Name nur einmal, in der richtigen Schreibweise (siehe canonicalOwnerName)
+  const ownerNames = knownOwnerNames(buildOwnerIndex(data.map((d) => d.owner)));
+  fillSelect('#f-owner', ownerNames);
   // Für das Freitextfeld "Besitzer wechseln" (siehe wireBulkOwnerChange) -
   // schlägt bekannte Besitzernamen vor, erlaubt aber auch neue.
   const knownOwners = document.querySelector('#known-owners');
   if (knownOwners) {
-    knownOwners.innerHTML = [...new Set(data.map((d) => d.owner).filter(Boolean))].sort()
+    knownOwners.innerHTML = ownerNames
       .map((o) => `<option value="${escapeHtml(o)}"></option>`).join('');
   }
   fillSelect('#f-gender', [...new Set(data.map((d) => d.gender).filter(Boolean))].sort());
@@ -1442,7 +1444,7 @@ function applyClientFilters(rows) {
     // computeDerived() weiter unten (spart die Berechnung für Zeilen, die
     // ohnehin schon hier rausfallen).
     if (name && !(row.name || '').toLowerCase().includes(name)) return false;
-    if (owner && row.owner !== owner) return false;
+    if (owner && (row.owner || '').toLowerCase() !== owner.toLowerCase()) return false;
     if (gender && row.gender !== gender) return false;
     if (zzl === 'true' && row.breeding_allowed !== true) return false;
     if (zzl === 'false' && row.breeding_allowed !== false && row.breeding_allowed != null) return false;
@@ -2384,11 +2386,13 @@ function alertBulkUpdateFailures(failed, total) {
 }
 
 async function confirmBulkOwnerChange() {
-  const newOwner = document.querySelector('#bulk-owner-name').value.trim();
+  const typedOwner = document.querySelector('#bulk-owner-name').value.trim();
   const tagsToRemove = [...document.querySelectorAll('#bulk-owner-tags-checkboxes [data-bulk-owner-tag-checkbox]:checked')]
     .map((cb) => cb.dataset.bulkOwnerTagCheckbox);
   document.querySelector('#bulk-owner-modal').hidden = true;
-  if (!newOwner) return;
+  if (!typedOwner) return;
+  // Einheitliche Schreibweise (z.B. "nawira13" -> "Nawira13")
+  const newOwner = await canonicalOwner(typedOwner);
 
   const rows = lastRenderedRows.filter((r) => selectedIds.has(r.id));
   const failed = await bulkUpdateHorses(rows, (row) => {

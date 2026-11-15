@@ -17,7 +17,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const session = await requireSession();
   if (!session) return;
   await renderSharedNav(session);
-  const ownIdentity = session.user.email.split('@')[0];
+  const loginName = session.user.email.split('@')[0];
+  const ownIdentity = await canonicalOwner(loginName);
   document.getElementById('stock-check-identity').textContent = ownIdentity;
 
   await loadStockCheckBreedCheckboxes(session.user.id);
@@ -351,16 +352,17 @@ async function openStockCheckOwnerModal() {
   if (!rows.length) return;
   document.getElementById('bulk-owner-count').textContent = `${rows.length} Pferd${rows.length === 1 ? '' : 'e'} ausgewählt`;
   document.getElementById('bulk-owner-name').value = '';
-  const { data } = await supabaseClient.from('horses').select('owner');
-  const owners = [...new Set((data || []).map((h) => h.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const owners = knownOwnerNames(await loadOwnerIndex());
   document.getElementById('known-owners').innerHTML = owners.map((o) => `<option value="${stockCheckEscapeHtml(o)}"></option>`).join('');
   document.getElementById('bulk-owner-modal').hidden = false;
 }
 
 async function confirmStockCheckOwnerChange() {
-  const newOwner = document.getElementById('bulk-owner-name').value.trim();
+  const typedOwner = document.getElementById('bulk-owner-name').value.trim();
   document.getElementById('bulk-owner-modal').hidden = true;
-  if (!newOwner) return;
+  if (!typedOwner) return;
+  // Einheitliche Schreibweise (z.B. "nawira13" -> "Nawira13")
+  const newOwner = await canonicalOwner(typedOwner);
   const rows = selectedMissingRows();
   if (!rows.length) return;
   const ids = rows.map((h) => h.id);

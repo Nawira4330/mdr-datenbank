@@ -1757,6 +1757,65 @@ async function compressImageFile(file, maxDimension = 1600, quality = 0.85) {
   }
 }
 
+// --- Besitzernamen: einheitliche Schreibweise ---
+// Nutzerwunsch 2026-11-15: Groß-/Kleinschreibung bei Besitzernamen (Bestandsabgleich,
+// Besitzer wechseln, Formular, Verpaarungs-Log) einheitlich halten - "nawira13" wird
+// automatisch zu "Nawira13", bei allen Konten. Als richtige Schreibweise gilt die
+// HÄUFIGSTE unter den vorhandenen Pferden (Groß-/Kleinschreibung egal verglichen);
+// bei Gleichstand die mit Großbuchstaben, dann alphabetisch. Unbekannte Namen
+// (noch kein Pferd) bleiben, wie eingegeben (nur getrimmt).
+function buildOwnerIndex(owners) {
+  const variants = new Map(); // klein -> Map(Schreibweise -> Anzahl)
+  for (const raw of owners || []) {
+    const name = String(raw ?? '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (!variants.has(key)) variants.set(key, new Map());
+    const m = variants.get(key);
+    m.set(name, (m.get(name) || 0) + 1);
+  }
+  const index = new Map();
+  for (const [key, m] of variants) {
+    const best = [...m.entries()].sort((a, b) =>
+      b[1] - a[1]
+      || (/[A-ZÄÖÜ]/.test(b[0]) ? 1 : 0) - (/[A-ZÄÖÜ]/.test(a[0]) ? 1 : 0)
+      || a[0].localeCompare(b[0], 'de'))[0][0];
+    index.set(key, best);
+  }
+  return index;
+}
+
+function canonicalOwnerName(input, index) {
+  const name = String(input ?? '').trim();
+  if (!name) return '';
+  return index?.get(name.toLowerCase()) || name;
+}
+
+// Besitzer-Index aus der Datenbank (einmal je Seite geladen, nur die Spalte
+// "owner"); auf der Übersicht stattdessen der schon geladene Bestand
+// (allHorsesCache), ohne zusätzlichen Abruf.
+let ownerIndexPromise = null;
+function loadOwnerIndex() {
+  if (typeof allHorsesCache !== 'undefined' && allHorsesCache?.length) {
+    return Promise.resolve(buildOwnerIndex(allHorsesCache.map((h) => h.owner)));
+  }
+  if (!ownerIndexPromise) {
+    ownerIndexPromise = fetchAllRows(supabaseClient.from('horses').select('owner'))
+      .then(({ data }) => buildOwnerIndex((data || []).map((h) => h.owner)))
+      .catch(() => new Map());
+  }
+  return ownerIndexPromise;
+}
+
+async function canonicalOwner(input) {
+  return canonicalOwnerName(input, await loadOwnerIndex());
+}
+
+// Bekannte Besitzer fuer Auswahllisten: je Name nur die richtige Schreibweise.
+function knownOwnerNames(index) {
+  return [...index.values()].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
 // --- Pferdebilder im eigenen Speicher (Bucket "horse-images") ---
 // Nutzerwunsch 2026-10-14: Bilder liegen im eigenen Speicher (statt nur als Link
 // auf das Spiel, wo sie verschwinden koennen), werden nur beim Aendern der
@@ -1928,7 +1987,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isDoubledAllele, halveDoubledAllele, pintoPatternsFromColors,
     presentGenesSummary, parentHomozygousLoci, parentColorHints,
     pintoParentHints, parentsMightHavePearl, missingDataLabels,
-    TRISTATE_CYCLE, cycleTristateItem, findPedigreeSuspects, fetchAllRows, genderGroup, horseImageThumbUrl,
+    TRISTATE_CYCLE, cycleTristateItem, findPedigreeSuspects, fetchAllRows, genderGroup, horseImageThumbUrl, buildOwnerIndex, canonicalOwnerName, knownOwnerNames,
     RECESSIVE_CARRIER_TRAITS, isVisiblyHomozygousForTrait,
   };
 }

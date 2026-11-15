@@ -143,12 +143,12 @@ async function onAddPairing(e) {
     return;
   }
 
-  const ownerInput = document.querySelector('#p-owner').value.trim();
+  const ownerInput = await canonicalOwner(document.querySelector('#p-owner').value);
   const keepFoalVal = document.querySelector('#p-keep-foal').value;
 
   const payload = {
     user_id: session.user.id,
-    owner: ownerInput || currentIdentity,
+    owner: ownerInput || (await canonicalOwner(currentIdentity)),
     stallion,
     mare,
     pairing_date: document.querySelector('#p-date').value || null,
