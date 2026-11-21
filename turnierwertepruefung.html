@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Turnierwerte-Prüfung – MDR Pferdedatenbank</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐴</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>🏆 Turnierwerte-Prüfung</h1>
+    <nav>
+      <a class="btn secondary" href="index.html">← Zur Übersicht</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <fieldset>
+      <legend>Eigene Pferde (Besitzer <strong id="tw-identity">…</strong>)</legend>
+      <p class="muted small">
+        Zeigt deine Pferde, bei denen <strong>keine einzige Disziplin gut</strong> ist. Eine Disziplin ist
+        gut, wenn ihr Wert die Grenze der Leistungsklasse erreicht (die Grenze selbst zählt) und das
+        Interieur höchstens 2,33 beträgt. Reicht eine gute Disziplin, ist das Pferd in Ordnung und
+        taucht hier nicht auf. Pferde mit sehr hohen Werten werden in der Liste mit ⭐ markiert und
+        sollten gesondert angeschaut werden.
+      </p>
+      <ul class="small muted">
+        <li>LK10: ab <strong>150</strong> (zusätzlich wird die lockerere Grenze <strong>140</strong> angegeben)</li>
+        <li>LK9: ab 200 · LK8: ab 230 · LK7 und besser: keine Wertgrenze</li>
+        <li>Pferde mit Zuchtzulassung (ZZL) werden gar nicht erst geladen oder geprüft, solange das Häkchen unten nicht gesetzt ist.</li>
+      </ul>
+
+      <details class="collapsible">
+        <summary>Grenzen anpassen</summary>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0.6rem 0;">
+          <div><label for="tw-lk10-strict">LK10 streng (ab)</label><input type="number" id="tw-lk10-strict" value="150" step="1" /></div>
+          <div><label for="tw-lk10-loose">LK10 locker (ab)</label><input type="number" id="tw-lk10-loose" value="140" step="1" /></div>
+          <div><label for="tw-lk9">LK9 (ab)</label><input type="number" id="tw-lk9" value="200" step="1" /></div>
+          <div><label for="tw-lk8">LK8 (ab)</label><input type="number" id="tw-lk8" value="230" step="1" /></div>
+          <div><label for="tw-int-max">Interieur höchstens</label><input type="number" id="tw-int-max" value="2.33" step="0.01" /></div>
+          <div><label for="tw-standout">Herausstechend ab Wert</label><input type="number" id="tw-standout" value="240" step="1" /></div>
+        </div>
+      </details>
+
+      <div style="max-width: 360px; margin: 0.6rem 0;">
+        <label for="tw-scope">Welche Pferde</label>
+        <select id="tw-scope">
+          <option value="alle">Alle meine Pferde (ohne ZZL)</option>
+          <option value="fohlen">Nur Fohlen (Name beginnt mit „Fohlen“)</option>
+        </select>
+      </div>
+
+      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal; margin: 0.6rem 0;">
+        <input type="checkbox" id="tw-include-zzl" style="width: auto;" />
+        Pferde mit Zuchtzulassung (ZZL) mitprüfen
+      </label>
+
+      <p>
+        <button type="button" id="tw-run-btn" class="secondary">🔍 Prüfen</button>
+        <span id="tw-status" class="muted small"></span>
+      </p>
+      <p class="muted small">Die Prüfung läuft nur auf Klick und lädt nur deine eigenen Pferde (ca. 3 KB je Pferd). Geänderte Grenzen werten ohne Neuladen neu aus. Ändert sich „Welche Pferde“ oder das ZZL-Häkchen, erneut auf „Prüfen“ klicken.</p>
+      <div id="tw-result"></div>
+    </fieldset>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/turnierwertePruefung.js"></script>
+</body>
+</html>
