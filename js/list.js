@@ -418,9 +418,19 @@ function loadGeneIndex() {
 // (das Spiel zeigt ihn offenbar nur in einem sehr kurzen Zeitfenster),
 // wodurch die Funktion mit den echten Bestandsdaten nie ausgelöst hätte.
 //
+// Nutzerwunsch 2026-11-28: nur Pferde DERSELBEN RASSE werden verglichen -
+// die Geschwister eines Elternteils werden je Rasse getrennt ausgewertet
+// (bester APH-Sohn und bester Rasselos-Sohn bekommen je ihren Stern).
+// "Entthront"/"Krone" zählen ebenso nur Söhne derselben Rasse wie der Hengst.
+//
 // Komplett abschaltbar über die Einstellungen (siehe
 // migration_036_best_child_badges_toggle.sql, bestChildBadgesEnabled) -
 // läuft dann weder die Berechnung noch wird Spalte/Filter angezeigt.
+
+// Rasse für den Vergleich (leer = Rasselos, Kürzel wie "APH" normalisiert).
+function bestChildBreedKey(h) {
+  return normalizeBreed(h.breed) || 'Rasselos';
+}
 
 // Dieselbe Richtung wie beim Ø-Vergleich (siehe overallCmpClass): GP/Ext%
 // sind besser, je höher, Ext/Int besser, je niedriger. Je Wert ein eigenes,
@@ -527,13 +537,13 @@ function loadBestChildBadges() {
       const fatherName = h.pedigree_father?.name;
       if (!fatherName) continue;
       const list = sonsByFather.get(fatherName) || [];
-      list.push({ id: h.id, stats: quickPerfStats(h) });
+      list.push({ id: h.id, stats: quickPerfStats(h), breed: bestChildBreedKey(h) });
       sonsByFather.set(fatherName, list);
     } else if (group === 'female') {
       const motherName = h.pedigree_mother?.name;
       if (!motherName) continue;
       const list = daughtersByMother.get(motherName) || [];
-      list.push({ id: h.id, stats: quickPerfStats(h) });
+      list.push({ id: h.id, stats: quickPerfStats(h), breed: bestChildBreedKey(h) });
       daughtersByMother.set(motherName, list);
     }
   }
@@ -543,14 +553,25 @@ function loadBestChildBadges() {
   // siehe dort). Vorher wurde die ganze Gruppe hier übersprungen, wodurch
   // ohne erfassten Elternteil GAR KEIN Symbol erschien, obwohl sich die
   // Geschwister untereinander sehr wohl vergleichen lassen.
+  // Je Elternteil UND Rasse eine eigene Geschwistergruppe (nur gleiche Rasse wird verglichen).
+  const byBreed = (children) => {
+    const groups = new Map();
+    for (const c of children) {
+      if (!groups.has(c.breed)) groups.set(c.breed, []);
+      groups.get(c.breed).push(c);
+    }
+    return groups.values();
+  };
   const badges = new Map();
   for (const [fatherName, sons] of sonsByFather) {
     const father = byName.get(fatherName);
-    assignBestChildBadges(sons, father ? quickPerfStats(father) : {}, badges, 'Sohn', 'Vater');
+    const fatherStats = father ? quickPerfStats(father) : {};
+    for (const group of byBreed(sons)) assignBestChildBadges(group, fatherStats, badges, 'Sohn', 'Vater');
   }
   for (const [motherName, daughters] of daughtersByMother) {
     const mother = byName.get(motherName);
-    assignBestChildBadges(daughters, mother ? quickPerfStats(mother) : {}, badges, 'Tochter', 'Mutter');
+    const motherStats = mother ? quickPerfStats(mother) : {};
+    for (const group of byBreed(daughters)) assignBestChildBadges(group, motherStats, badges, 'Tochter', 'Mutter');
   }
   bestChildBadges = badges;
 
@@ -567,7 +588,9 @@ function loadBestChildBadges() {
   const stallions = new Map();
   for (const h of data) {
     if (h.gender !== 'Hengst') continue;
-    const sons = sonsByFather.get(h.name);
+    // Nur Söhne derselben Rasse wie der Hengst zählen (Söhne anderer Rasse: keine Konkurrenz).
+    const breed = bestChildBreedKey(h);
+    const sons = (sonsByFather.get(h.name) || []).filter((s) => s.breed === breed);
     if (!sons || !sons.length) {
       if (h.breeding_allowed === true) stallions.set(h.id, { type: 'crown' });
       continue;
