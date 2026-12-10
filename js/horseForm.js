@@ -1585,7 +1585,17 @@ async function fetchParentRecords(pedigree) {
     .select('name, coat_color, notes, colors, color_gene_overrides')
     .in('name', parentNames);
   if (error || !data) return [];
-  return data;
+  // Gelöschter Elternteil: Werte aus der erhaltenen Referenzkopie (foal_reference_data)
+  const missing = parentNames.filter((n) => !data.some((h) => h.name === n));
+  if (!missing.length) return data;
+  const { data: refs } = await supabaseClient
+    .from('foal_reference_data')
+    .select('name, coat_color, notes, colors, color_gene_overrides, updated_at')
+    .in('name', missing)
+    .order('updated_at', { ascending: false });
+  const newest = new Map();
+  for (const r of refs || []) if (!newest.has(r.name)) newest.set(r.name, r);
+  return [...data, ...newest.values()];
 }
 
 // parentHomozygousLoci/parentColorHints/pintoParentHints/
@@ -2077,7 +2087,21 @@ async function fetchAncestorLookup(names) {
     .select('id, name, gender, tournament_potential, exterior_descriptive, exterior_genetics, temperament')
     .in('name', uniqueNames);
   if (error || !data) return new Map();
-  return new Map(data.map((h) => [h.name, h]));
+  const lookup = new Map(data.map((h) => [h.name, h]));
+  // Vorfahren, die selbst gelöscht wurden: Werte aus der erhaltenen Referenzkopie
+  // (foal_reference_data, bleibt beim Löschen bestehen) - ohne Profil-Link, mit Hinweis "ehemalig".
+  const missing = uniqueNames.filter((n) => n !== 'Unbekannt' && !lookup.has(n));
+  if (missing.length) {
+    const { data: refs } = await supabaseClient
+      .from('foal_reference_data')
+      .select('name, gender, tournament_potential, exterior_descriptive, exterior_genetics, temperament, updated_at')
+      .in('name', missing)
+      .order('updated_at', { ascending: false });
+    for (const r of refs || []) {
+      if (!lookup.has(r.name)) lookup.set(r.name, { ...r, id: null, ehemalig: true });
+    }
+  }
+  return lookup;
 }
 
 // Eigene Werte, falls dieser Vorfahre selbst in der Datenbank steht -
@@ -2098,9 +2122,11 @@ function pedigreeGroupTableHtml(title, entries, ancestorLookup) {
   const body = entries.map((p) => {
     const matched = ancestorLookup.get(p.name);
     const d = ancestorDerived(matched, p.potential);
-    const nameCell = matched
+    const nameCell = matched?.id
       ? `<a href="view.html?id=${encodeURIComponent(matched.id)}">${escapeHtml(p.name)}</a>`
-      : escapeHtml(p.name);
+      : matched?.ehemalig
+        ? `${escapeHtml(p.name)} <span class="muted small" title="Dieses Pferd steht nicht mehr in der Datenbank - die Werte stammen aus der gespeicherten Referenzkopie.">(ehemalig)</span>`
+        : escapeHtml(p.name);
     return `<tr>
       <th>${nameCell}</th>
       <td>${matched?.gender ? escapeHtml(matched.gender) : '–'}</td>

@@ -1,6 +1,6 @@
 const { Client, GatewayIntentBits, Events, PermissionFlagsBits } = require('discord.js');
 const config = require('./config');
-const { fetchHorseByName, fetchHorseById, searchHorsesByName } = require('./horses');
+const { fetchHorseByName, fetchHorseOrArchivedByName, fetchHorseById, searchHorsesByName } = require('./horses');
 const {
   getParentNames,
   fetchAllHorsesLight,
@@ -210,8 +210,8 @@ async function requireWriteAccess(interaction) {
 async function fetchEltern(horse) {
   const { father: fatherName, mother: motherName } = getParentNames(horse);
   const [father, mother] = await Promise.all([
-    fatherName ? fetchHorseByName(fatherName) : null,
-    motherName ? fetchHorseByName(motherName) : null,
+    fatherName ? fetchHorseOrArchivedByName(fatherName) : null,
+    motherName ? fetchHorseOrArchivedByName(motherName) : null,
   ]);
   return { father, fatherName, mother, motherName };
 }

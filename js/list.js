@@ -177,6 +177,7 @@ async function init() {
   // Sichtbarkeit) und kann ebenfalls uneingeschränkt mitlaufen.
   const userSettingsPromise = loadUserSettings(session);
   const horsesCachePromise = loadAllHorsesCache();
+  const formerParentsPromise = loadFormerParents(); // läuft parallel, ändert nichts am Rest
   await Promise.all([
     renderSharedNav(session),
     userSettingsPromise,
@@ -208,6 +209,7 @@ async function init() {
   // läuft rein synchron auf dem bereits geladenen Cache (siehe Kommentar
   // bei loadAllHorsesCache) - kein weiterer Netzwerk-Abruf nötig.
   document.body.classList.toggle('hide-best-child', !bestChildBadgesEnabled);
+  await formerParentsPromise;
   loadGeneIndex();
   if (bestChildBadgesEnabled) loadBestChildBadges();
   showPedigreeErrorNotice(session);
@@ -389,13 +391,54 @@ async function loadAllHorsesCache() {
   return { error: null };
 }
 
+// Werte GELÖSCHTER Pferde, die in der Datenbank noch Nachkommen haben (Nutzerwunsch
+// 2026-12-10): ihre Referenzkopie (foal_reference_data) bleibt beim Löschen erhalten, die
+// Ansicht "ehemalige_eltern" (migration_052) liefert sie je Name. Damit bleiben für die
+// Kinder Farbgenetik-Hinweise und die Bestes-Kind-Vergleiche mit dem Elternteil erhalten.
+// Über den IndexedDB-Zwischenspeicher (nur winzige Prüfabfrage, solange sich nichts ändert).
+// Fehlt die Ansicht (Migration noch nicht ausgeführt), läuft alles wie bisher.
+const FORMER_PARENT_COLUMNS = 'id, name, gender, breed, coat_color, notes, colors, color_gene_overrides, exterior_descriptive, exterior_genetics, temperament, tournament_potential, owner, breeding_allowed, updated_at';
+let formerParents = [];
+let formerParentsVersion = null;
+let formerParentsUnavailable = false;
+
+async function loadFormerParents() {
+  if (formerParentsUnavailable) return;
+  try {
+    const res = await loadWithCache({
+      cacheKey: 'ehemalige_eltern_v1',
+      tables: ['ehemalige_eltern'],
+      sig: FORMER_PARENT_COLUMNS,
+      knownVersion: formerParents.length ? formerParentsVersion : null,
+      fetchFresh: async () => {
+        const { data, error } = await fetchAllRows(supabaseClient.from('ehemalige_eltern').select(FORMER_PARENT_COLUMNS));
+        return { value: data, error };
+      },
+    });
+    if (res.error) { formerParentsUnavailable = true; return; }
+    if (!res.unchanged) { formerParents = res.value || []; formerParentsVersion = res.version; }
+  } catch {
+    formerParentsUnavailable = true;
+  }
+}
+
+// Name -> Pferd für Eltern-Nachschlagen: lebende Pferde zuerst, ehemalige Eltern (gelöschte
+// Pferde mit Nachkommen) nur, wo kein lebendes Pferd mit diesem Namen existiert.
+function buildParentIndex() {
+  const index = new Map((allHorsesCache || []).map((h) => [h.name, h]));
+  for (const f of formerParents) {
+    if (!index.has(f.name)) index.set(f.name, { ...f, ehemalig: true });
+  }
+  return index;
+}
+
 // Baut den Farbgenetik-Eltern-Hinweis-Index aus dem bereits geladenen
 // allHorsesCache (siehe dortiger Kommentar) - läuft IMMER, unabhängig von
 // eigenen Dashboard-Kacheln, da Tabelle/Filter/Kacheln die
 // Farbgenetik-Anzeige gleichermaßen brauchen. Kein eigener Netzwerk-Abruf
 // mehr nötig, deshalb jetzt synchron.
 function loadGeneIndex() {
-  geneIndex = new Map((allHorsesCache || []).map((h) => [h.name, h]));
+  geneIndex = buildParentIndex();
 }
 
 // --- "Bestes Kind"-Abzeichen (Nutzerwunsch) ---
@@ -525,7 +568,8 @@ function loadBestChildBadges() {
     stallionBadges = new Map();
     return;
   }
-  const byName = new Map(data.map((h) => [h.name, h]));
+  // Eltern auch dann, wenn sie selbst gelöscht sind (Werte aus der Referenzkopie, siehe loadFormerParents)
+  const byName = buildParentIndex();
   const sonsByFather = new Map();
   const daughtersByMother = new Map();
   for (const h of data) {

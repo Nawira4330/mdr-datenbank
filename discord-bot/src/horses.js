@@ -21,6 +21,29 @@ async function fetchHorseByName(name, { withTournament = false } = {}) {
   return data;
 }
 
+// Gelöschtes Pferd mit Nachkommen: die Referenzkopie (foal_reference_data) bleibt beim Löschen
+// erhalten - daraus die Werte für die Eltern-Anzeige holen (neueste Kopie je Name). Nur die
+// Spalten, die es dort gibt (kein tags/birthdate). "archiviert" kennzeichnet den Datensatz.
+const REFERENCE_PARENT_COLUMNS = [
+  'id', 'name', 'external_id', 'gender', 'breed', 'breed_composition', 'purebred_pct',
+  'coat_color', 'colors', 'color_gene_overrides', 'notes', 'owner',
+  'exterior_genetics', 'exterior_descriptive', 'temperament', 'tournament_potential',
+  'breeding_allowed', 'hlp_slp',
+].join(', ');
+
+async function fetchHorseOrArchivedByName(name) {
+  const horse = await fetchHorseByName(name);
+  if (horse) return horse;
+  const { data, error } = await supabase
+    .from('foal_reference_data')
+    .select(REFERENCE_PARENT_COLUMNS)
+    .eq('name', name)
+    .order('updated_at', { ascending: false })
+    .limit(1);
+  if (error || !data?.length) return null;
+  return { ...data[0], archiviert: true };
+}
+
 async function fetchHorseById(id) {
   const { data, error } = await supabase.from('horses').select(BOT_HORSE_COLUMNS).eq('id', id).maybeSingle();
   if (error) throw new Error(`Supabase-Fehler beim Laden von Pferd ${id}: ${error.message}`);
@@ -44,4 +67,4 @@ async function searchHorsesByName(query, limit = 50) {
   return data || [];
 }
 
-module.exports = { fetchHorseByName, fetchHorseById, searchHorsesByName };
+module.exports = { fetchHorseByName, fetchHorseOrArchivedByName, fetchHorseById, searchHorsesByName };

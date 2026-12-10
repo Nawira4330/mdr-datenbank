@@ -70,7 +70,8 @@ function farbgenetikValue(d) {
 // Zucht) - in dem Fall bleibt es beim reinen Namen aus dem pedigree-Feld,
 // statt komplett zu verschwinden.
 function elternLine(label, record, fallbackName) {
-  if (record) return formatRelativeLine(record, label);
+  // "archiviert": das Elternteil wurde aus der Datenbank gelöscht, die Werte stammen aus der Referenzkopie
+  if (record) return formatRelativeLine(record, record.archiviert ? `${label}, nicht mehr in der Datenbank` : label);
   if (fallbackName) return `${label}: ${fallbackName}`;
   return `${label}: ${DASH}`;
 }
