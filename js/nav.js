@@ -70,6 +70,7 @@ async function renderSharedNav(session) {
         <a href="bestandsabgleich.html">📋 Bestandsabgleich</a>
         <a href="turnierwertepruefung.html">🏆 Turnierwerte-Prüfung</a>
         <a href="verwaltung.html" id="verwaltung-link" hidden>🛠️ Verwaltung</a>
+        <a href="geloeschte-pferde.html" id="geloeschte-pferde-link" hidden>🗑️ Gelöschte Pferde</a>
         <hr />
         <button type="button" id="logout-btn">Abmelden</button>
       </div>
@@ -98,7 +99,10 @@ async function renderSharedNav(session) {
     }
   });
 
-  if (admin) document.getElementById('verwaltung-link').hidden = false;
+  if (admin) {
+    document.getElementById('verwaltung-link').hidden = false;
+    document.getElementById('geloeschte-pferde-link').hidden = false;
+  }
 
   // Verpaarungs-Log-Menüpunkt je nach persönlicher Einstellung aus-
   // blenden (siehe einstellungen.html) - fehlt die Zeile (noch nie
