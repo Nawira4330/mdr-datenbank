@@ -32,6 +32,9 @@ async function init() {
   await loadCurrentSettings();
 
   document.getElementById('save-settings-btn').addEventListener('click', onSave);
+  // Zuletzt, damit ein Fehler dort (z.B. fehlende Migration 054) die übrigen
+  // Einstellungen nicht blockiert (js/zuchtplanerVorlagen.js).
+  await setupZuchtplanerVorlagen(currentUserId);
 }
 
 // Baut die Dashboard-Kacheln-Liste aus dashboardTiles (Reihenfolge +

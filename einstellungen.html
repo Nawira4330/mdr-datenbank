@@ -94,6 +94,107 @@
       </p>
     </fieldset>
 
+    <fieldset id="zuchtplaner-vorlagen">
+      <legend>Zuchtplaner-Vorlagen</legend>
+      <p class="muted small">
+        Vorlagen für den Verpaarungsratgeber im Zuchtplaner: welche Rassen als
+        Partner infrage kommen, wonach sortiert wird und welche Filter gelten.
+        Im Zuchtplaner lässt sich eine Vorlage auswählen. Alles in diesem
+        Abschnitt wirkt sofort, ohne „Speichern“ ganz unten.
+      </p>
+      <div id="zp-list">
+        <p class="muted small">Lade Vorlagen…</p>
+      </div>
+      <label for="zp-default-select">Standard-Vorlage beim Öffnen des Zuchtplaners</label>
+      <select id="zp-default-select">
+        <option value="">Keine (Standard-Einstellungen)</option>
+      </select>
+
+      <div id="zp-form">
+        <h3 id="zp-form-title">Neue Vorlage</h3>
+        <div class="form-grid">
+          <div>
+            <label for="zp-name">Name der Vorlage</label>
+            <input type="text" id="zp-name" maxlength="60" />
+          </div>
+          <div>
+            <label for="zp-breed-mode">Partner-Rassen</label>
+            <select id="zp-breed-mode">
+              <option value="auto">Rasse des gewählten Pferds</option>
+              <option value="custom">Eigene Auswahl</option>
+            </select>
+          </div>
+        </div>
+        <div id="zp-breed-fields" hidden>
+          <p class="muted small">Klick = nur diese, zweiter Klick = ausschließen, dritter = neutral. Nichts gewählt = alle Rassen.</p>
+          <button type="button" class="secondary small" data-zp-bulk="all">Alle anwählen</button>
+          <button type="button" class="secondary small" data-zp-bulk="none">Alle abwählen</button>
+          <div id="zp-breeds" class="checkbox-list"></div>
+          <label for="zp-rasselos">Rasselos: Reinrassigkeit (wenn „Rasselos“ gewählt ist)</label>
+          <select id="zp-rasselos">
+            <option value="">Alle</option>
+            <option value="gt25">&gt; 25%</option>
+            <option value="lt25">&lt; 25%</option>
+            <option value="gt50">&gt; 50%</option>
+            <option value="lt50">&lt; 50%</option>
+            <option value="gt75">&gt; 75%</option>
+            <option value="lt75">&lt; 75%</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="zp-schwerpunkt">Schwerpunkt</label>
+            <select id="zp-schwerpunkt">
+              <option value="gp">GP (Gesamtpotenzial)</option>
+              <option value="ext">Ext (Körperbau)</option>
+              <option value="extpct">Ext% (genetisch)</option>
+              <option value="int">Int (Interieur)</option>
+            </select>
+          </div>
+          <div>
+            <label for="zp-sort">Sortierung</label>
+            <select id="zp-sort">
+              <option value="best">Bester Best Case</option>
+              <option value="worst">Bester Worst Case</option>
+              <option value="complement">Bester Ausgleich der Schwächen</option>
+              <option value="combo">Kombinierter Ausgleich (2 Kriterien)</option>
+              <option value="empirical">Beste Datenbank-Schätzung</option>
+              <option value="diff-asc">Kleinste Differenz (verlässlich)</option>
+              <option value="diff-desc">Größte Differenz (Risiko/Chance)</option>
+            </select>
+          </div>
+          <div>
+            <label for="zp-owner">Partner-Besitzer</label>
+            <select id="zp-owner"><option value="">Alle</option></select>
+          </div>
+        </div>
+        <div id="zp-combo-fields" class="form-grid" hidden>
+          <div>
+            <label for="zp-combo-second">2. Kriterium</label>
+            <select id="zp-combo-second">
+              <option value="gp">GP</option>
+              <option value="ext">Ext</option>
+              <option value="extpct">Ext%</option>
+              <option value="int">Int</option>
+            </select>
+          </div>
+          <div>
+            <label for="zp-combo-weight">Gewichtung 1. Kriterium (%)</label>
+            <input type="number" id="zp-combo-weight" min="0" max="100" step="5" value="50" />
+          </div>
+        </div>
+        <p class="muted small">Farbwünsche (Klick = gewünscht, zweiter Klick = ausschließen)</p>
+        <div id="zp-farben" class="checkbox-list"></div>
+        <p class="muted small">Schlagwörter</p>
+        <div id="zp-tags" class="checkbox-list"></div>
+        <div class="form-actions">
+          <button type="button" id="zp-save-btn" class="secondary small">Vorlage speichern</button>
+          <button type="button" id="zp-reset-btn" class="secondary small">Formular leeren</button>
+          <span id="zp-status" class="muted small"></span>
+        </div>
+      </div>
+    </fieldset>
+
     <fieldset>
       <legend>Ø-Vergleich Toleranz</legend>
       <p class="muted small">
@@ -322,5 +423,6 @@
   <script src="js/nav.js"></script>
   <script src="js/parser.js"></script>
   <script src="js/einstellungen.js"></script>
+  <script src="js/zuchtplanerVorlagen.js"></script>
 </body>
 </html>
