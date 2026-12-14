@@ -128,7 +128,7 @@ function zpFillForm(vorlage) {
   zpRenderMix(s.breeds?.mix || []);
   document.getElementById('zp-form-title').textContent = vorlage ? `Vorlage „${vorlage.name}“ bearbeiten` : 'Neue Vorlage';
   document.getElementById('zp-name').value = vorlage?.name || '';
-  document.getElementById('zp-breed-mode').value = s.breeds ? 'custom' : 'auto';
+  document.getElementById('zp-breed-mode').value = s.breeds && !s.breeds.auto ? 'custom' : 'auto';
   zpSetStates('zp-breeds', s.breeds?.include, s.breeds?.exclude);
   document.getElementById('zp-rasselos').value = s.breeds?.rasselos || '';
   document.getElementById('zp-schwerpunkt').value = s.schwerpunkt || 'gp';
@@ -141,15 +141,28 @@ function zpFillForm(vorlage) {
   zpUpdateVisibility();
 }
 
+// null = Rasse des gewählten Pferds ohne Rasselos-Vorgaben; "auto: true" =
+// dasselbe plus Rasselose mit den Vorgaben. Bei eigener Auswahl mit Vorgaben
+// gehört "Rasselos" dazu (außer ausdrücklich ausgeschlossen).
+function zpCollectBreeds() {
+  const rasselos = document.getElementById('zp-rasselos').value;
+  const mix = [...document.querySelectorAll('#zp-mix input:checked')].map((cb) => cb.value);
+  const restricted = Boolean(rasselos) || mix.length > 0;
+  if (document.getElementById('zp-breed-mode').value !== 'custom') {
+    return restricted ? { auto: true, include: [], exclude: [], rasselos, mix } : null;
+  }
+  const include = zpStates('zp-breeds', 'include');
+  const exclude = zpStates('zp-breeds', 'exclude');
+  if (restricted && include.length && !include.includes('Rasselos') && !exclude.includes('Rasselos')) {
+    include.push('Rasselos');
+  }
+  return { include, exclude, rasselos, mix };
+}
+
 function zpCollect() {
   const weight = parseInt(document.getElementById('zp-combo-weight').value, 10);
   return {
-    breeds: document.getElementById('zp-breed-mode').value === 'custom' ? {
-      include: zpStates('zp-breeds', 'include'),
-      exclude: zpStates('zp-breeds', 'exclude'),
-      rasselos: document.getElementById('zp-rasselos').value,
-      mix: [...document.querySelectorAll('#zp-mix input:checked')].map((cb) => cb.value),
-    } : null,
+    breeds: zpCollectBreeds(),
     schwerpunkt: document.getElementById('zp-schwerpunkt').value,
     sortMode: document.getElementById('zp-sort').value,
     comboSecond: document.getElementById('zp-combo-second').value,
