@@ -65,9 +65,6 @@ async function setupZuchtplanerVorlagen(userId) {
 
   zpFillForm(null);
   await zpLoad();
-  if (window.location.hash === '#zuchtplaner-vorlagen') {
-    document.getElementById('zuchtplaner-vorlagen').scrollIntoView();
-  }
 }
 
 function zpRenderList(containerId, entries) {

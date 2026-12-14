@@ -18,6 +18,16 @@
   </header>
 
   <main class="container">
+    <div class="tabs" id="settings-tabs">
+      <button type="button" class="tab-btn active" data-tab="uebersicht">Übersicht</button>
+      <button type="button" class="tab-btn" data-tab="vorlagen">Vorlagen</button>
+      <button type="button" class="tab-btn" data-tab="dashboard">Dashboard</button>
+      <button type="button" class="tab-btn" data-tab="zuchtplaner">Zuchtplaner</button>
+      <button type="button" class="tab-btn" data-tab="allgemein">Allgemein</button>
+      <button type="button" class="tab-btn" data-tab="admin" hidden>Admin</button>
+    </div>
+
+    <section class="tab-panel" data-tab-panel="uebersicht">
     <fieldset>
       <legend>Sichtbare Rassen in der Übersicht</legend>
       <p class="muted small">
@@ -35,23 +45,83 @@
     </fieldset>
 
     <fieldset>
-      <legend>Seitengröße</legend>
+      <legend>Besitzer-Filter beim Start der Übersicht</legend>
+      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
+        <input type="checkbox" id="default-owner-filter-checkbox" style="width: auto;" checked />
+        Übersicht startet standardmäßig mit "Nur meine" Pferde
+      </label>
       <p class="muted small">
-        Legt fest, wie groß alle Seiten dieser Anwendung auf deinem Gerät
-        angezeigt werden. Gilt nur für dein eigenes Konto.
+        Die Übersicht setzt den Besitzer-Filter dann beim Öffnen automatisch
+        auf dein eigenes Konto - du siehst zunächst nur deine eigenen Pferde
+        und kannst den Filter jederzeit selbst auf "Alle" oder ein anderes
+        Konto ändern. Deaktiviert startet die Übersicht wie bisher
+        ungefiltert. Greift nicht, wenn eine eigene Standard-Filtervorlage
+        gesetzt ist (die entscheidet dann selbst über den Besitzer-Filter).
       </p>
-      <label for="page-zoom-select">Seitengröße</label>
-      <select id="page-zoom-select">
-        <option value="70">70%</option>
-        <option value="80">80% (Standard)</option>
-        <option value="90">90%</option>
-        <option value="100">100%</option>
-        <option value="110">110%</option>
-        <option value="125">125%</option>
-        <option value="150">150%</option>
-      </select>
     </fieldset>
 
+    <fieldset>
+      <legend>"Bestes Kind" in der Übersicht</legend>
+      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
+        <input type="checkbox" id="best-child-badges-checkbox" style="width: auto;" checked />
+        ★ Symbol-Spalte "Bestes Kind" anzeigen
+      </label>
+      <p class="muted small">
+        Zeigt je Vater/Mutter den gleichgeschlechtigen Nachkommen, der bei
+        GP/Ext/Ext%/Int am besten unter seinen Geschwistern abschneidet
+        (Söhne vs. Vater, Töchter vs. Mutter) - inklusive dem zugehörigen
+        Filter "Nur beste Söhne/Töchter". Deaktiviert blendet Spalte und
+        Filter für dein eigenes Konto komplett aus und überspringt auch
+        die Berechnung dafür.
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hinweise in der Übersicht</legend>
+      <p class="muted small">
+        Legt fest, welche der folgenden Hinweiskästen oben in der
+        Übersicht angezeigt werden. Betrifft nur die Anzeige - die
+        automatische Vergabe des Schlagworts „GBH“ bei Pferden ab 25
+        Jahren läuft unabhängig davon immer weiter. „Fehlende Daten“ und
+        „Vorgeschlagene Schlagwörter“ lassen sich nicht abschalten, da
+        dort direkt gehandelt werden kann (Felder ergänzen bzw.
+        Vorschläge übernehmen/verwerfen).
+      </p>
+      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
+        <input type="checkbox" id="notice-foal-stall-checkbox" style="width: auto;" checked />
+        Fohlen sind 6 Monate alt (Stall-Erinnerung)
+      </label>
+      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
+        <input type="checkbox" id="notice-age3-checkbox" style="width: auto;" checked />
+        3 Jahre alt geworden (Bild-Erinnerung)
+      </label>
+      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
+        <input type="checkbox" id="notice-age25-checkbox" style="width: auto;" checked />
+        Ab 25 Jahren (GBH-Hinweis)
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Ø-Vergleich Toleranz</legend>
+      <p class="muted small">
+        Beim Ø-Vergleich in der Übersicht gilt normalerweise jeder Wert
+        unter dem Durchschnitt als "schlechter" (rot). Mit einer Toleranz
+        zählt ein Pferd trotzdem noch als akzeptabel (kein Rot mehr),
+        solange es höchstens um den eingetragenen Betrag schlechter als
+        der Durchschnitt ist - z.B. lässt „Ext% Toleranz 2“ auch Pferde
+        bis zu 2 Punkte unter dem Ø-Ext% ungefärbt statt rot, für eine
+        großzügigere Auswahl. 0 oder leer = wie bisher, keine Toleranz.
+      </p>
+      <div class="form-grid form-grid-4">
+        <div><label for="tolerance-gp">GP-Toleranz</label><input id="tolerance-gp" type="number" min="0" step="0.01" /></div>
+        <div><label for="tolerance-ext">Ext-Toleranz</label><input id="tolerance-ext" type="number" min="0" step="0.01" /></div>
+        <div><label for="tolerance-extpct">Ext%-Toleranz</label><input id="tolerance-extpct" type="number" min="0" step="0.01" /></div>
+        <div><label for="tolerance-int">Int-Toleranz</label><input id="tolerance-int" type="number" min="0" step="0.01" /></div>
+      </div>
+    </fieldset>
+    </section>
+
+    <section class="tab-panel" data-tab-panel="vorlagen" hidden>
     <fieldset>
       <legend>Filter-Vorlagen</legend>
       <p class="muted small">
@@ -93,14 +163,95 @@
         die bringt ihre eigene Sortierung schon mit.
       </p>
     </fieldset>
+    </section>
 
+    <section class="tab-panel" data-tab-panel="dashboard" hidden>
+    <fieldset>
+      <legend>Dashboard-Kacheln</legend>
+      <p class="muted small">
+        Legt fest, welche Kennzahlen-Kacheln oben in der Übersicht (über
+        den Filtern) angezeigt werden, und in welcher Reihenfolge. Die
+        eingebauten Kacheln beziehen sich immer auf die gerade gefilterte/
+        sortierte Tabelle, nicht auf den Gesamtbestand. Mit ▲/▼ verschieben,
+        Häkchen blendet ein/aus - beliebig viele gleichzeitig möglich.
+        Eigene Kacheln (🗑️ zum Löschen) zeigen dagegen immer dieselbe,
+        angepinnte Teilmenge - unabhängig davon, was gerade in der
+        Übersicht gefiltert ist. Gilt nur für dein eigenes Konto.
+      </p>
+      <div id="dashboard-tile-list" class="dashboard-tile-list"></div>
+      <button type="button" id="add-custom-tile-btn" class="secondary small">+ Kachel hinzufügen</button>
+
+      <div id="custom-tile-form" class="custom-tile-form" hidden>
+        <div class="form-grid">
+          <div>
+            <label for="custom-tile-label">Name der Kachel</label>
+            <input type="text" id="custom-tile-label" placeholder="z.B. Meine Paints" />
+          </div>
+          <div>
+            <label for="custom-tile-metric">Anzeigen als</label>
+            <select id="custom-tile-metric">
+              <option value="count">Anzahl Pferde</option>
+              <option value="gp">Ø GP</option>
+              <option value="ext">Ø Ext</option>
+              <option value="extpct">Ø Ext%</option>
+              <option value="int">Ø Int</option>
+            </select>
+          </div>
+          <div>
+            <label for="custom-tile-source">Teilmenge festlegen über</label>
+            <select id="custom-tile-source">
+              <option value="preset">Gespeicherte Filtervorlage</option>
+              <option value="custom">Rasse/Besitzer/Geschlecht/ZZL/Alter</option>
+            </select>
+          </div>
+        </div>
+        <div id="custom-tile-preset-fields" class="form-grid">
+          <div>
+            <label for="custom-tile-preset-select">Filtervorlage</label>
+            <select id="custom-tile-preset-select"><option value="">Bitte wählen…</option></select>
+          </div>
+        </div>
+        <div id="custom-tile-adhoc-fields" class="form-grid" hidden>
+          <div><label for="custom-tile-breed">Rasse</label><select id="custom-tile-breed"><option value="">Alle</option></select></div>
+          <div><label for="custom-tile-owner">Besitzer</label><select id="custom-tile-owner"><option value="">Alle</option></select></div>
+          <div>
+            <label for="custom-tile-gender">Geschlecht</label>
+            <select id="custom-tile-gender">
+              <option value="">Alle</option>
+              <option value="Stute">Stute</option>
+              <option value="Hengst">Hengst</option>
+              <option value="Wallach">Wallach</option>
+              <option value="Hengstfohlen">Hengstfohlen</option>
+              <option value="Stutfohlen">Stutfohlen</option>
+            </select>
+          </div>
+          <div>
+            <label for="custom-tile-zzl">ZZL</label>
+            <select id="custom-tile-zzl">
+              <option value="">Alle</option>
+              <option value="true">Ja</option>
+              <option value="false">Nein</option>
+            </select>
+          </div>
+          <div><label for="custom-tile-age-min">Alter von (Jahre)</label><input type="number" id="custom-tile-age-min" min="0" /></div>
+          <div><label for="custom-tile-age-max">Alter bis (Jahre)</label><input type="number" id="custom-tile-age-max" min="0" /></div>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="save-custom-tile-btn" class="secondary small">Kachel hinzufügen</button>
+          <button type="button" id="cancel-custom-tile-btn" class="secondary small">Abbrechen</button>
+        </div>
+      </div>
+    </fieldset>
+    </section>
+
+    <section class="tab-panel" data-tab-panel="zuchtplaner" hidden>
     <fieldset id="zuchtplaner-vorlagen">
       <legend>Zuchtplaner-Vorlagen</legend>
       <p class="muted small">
         Vorlagen für den Verpaarungsratgeber im Zuchtplaner: welche Rassen als
         Partner infrage kommen, wonach sortiert wird und welche Filter gelten.
         Im Zuchtplaner lässt sich eine Vorlage auswählen. Alles in diesem
-        Abschnitt wirkt sofort, ohne „Speichern“ ganz unten.
+        Reiter wirkt sofort.
       </p>
       <div id="zp-list">
         <p class="muted small">Lade Vorlagen…</p>
@@ -194,24 +345,25 @@
         </div>
       </div>
     </fieldset>
+    </section>
 
+    <section class="tab-panel" data-tab-panel="allgemein" hidden>
     <fieldset>
-      <legend>Ø-Vergleich Toleranz</legend>
+      <legend>Seitengröße</legend>
       <p class="muted small">
-        Beim Ø-Vergleich in der Übersicht gilt normalerweise jeder Wert
-        unter dem Durchschnitt als "schlechter" (rot). Mit einer Toleranz
-        zählt ein Pferd trotzdem noch als akzeptabel (kein Rot mehr),
-        solange es höchstens um den eingetragenen Betrag schlechter als
-        der Durchschnitt ist - z.B. lässt „Ext% Toleranz 2“ auch Pferde
-        bis zu 2 Punkte unter dem Ø-Ext% ungefärbt statt rot, für eine
-        großzügigere Auswahl. 0 oder leer = wie bisher, keine Toleranz.
+        Legt fest, wie groß alle Seiten dieser Anwendung auf deinem Gerät
+        angezeigt werden. Gilt nur für dein eigenes Konto.
       </p>
-      <div class="form-grid form-grid-4">
-        <div><label for="tolerance-gp">GP-Toleranz</label><input id="tolerance-gp" type="number" min="0" step="0.01" /></div>
-        <div><label for="tolerance-ext">Ext-Toleranz</label><input id="tolerance-ext" type="number" min="0" step="0.01" /></div>
-        <div><label for="tolerance-extpct">Ext%-Toleranz</label><input id="tolerance-extpct" type="number" min="0" step="0.01" /></div>
-        <div><label for="tolerance-int">Int-Toleranz</label><input id="tolerance-int" type="number" min="0" step="0.01" /></div>
-      </div>
+      <label for="page-zoom-select">Seitengröße</label>
+      <select id="page-zoom-select">
+        <option value="70">70%</option>
+        <option value="80">80% (Standard)</option>
+        <option value="90">90%</option>
+        <option value="100">100%</option>
+        <option value="110">110%</option>
+        <option value="125">125%</option>
+        <option value="150">150%</option>
+      </select>
     </fieldset>
 
     <fieldset>
@@ -236,139 +388,20 @@
     </fieldset>
 
     <fieldset>
-      <legend>Dashboard-Kacheln</legend>
-      <p class="muted small">
-        Legt fest, welche Kennzahlen-Kacheln oben in der Übersicht (über
-        den Filtern) angezeigt werden, und in welcher Reihenfolge. Die
-        eingebauten Kacheln beziehen sich immer auf die gerade gefilterte/
-        sortierte Tabelle, nicht auf den Gesamtbestand. Mit ▲/▼ verschieben,
-        Häkchen blendet ein/aus - beliebig viele gleichzeitig möglich.
-        Eigene Kacheln (🗑️ zum Löschen) zeigen dagegen immer dieselbe,
-        angepinnte Teilmenge - unabhängig davon, was gerade in der
-        Übersicht gefiltert ist. Gilt nur für dein eigenes Konto.
-      </p>
-      <div id="dashboard-tile-list" class="dashboard-tile-list"></div>
-      <button type="button" id="add-custom-tile-btn" class="secondary small">+ Kachel hinzufügen</button>
-
-      <div id="custom-tile-form" class="custom-tile-form" hidden>
-        <div class="form-grid">
-          <div>
-            <label for="custom-tile-label">Name der Kachel</label>
-            <input type="text" id="custom-tile-label" placeholder="z.B. Meine Paints" />
-          </div>
-          <div>
-            <label for="custom-tile-metric">Anzeigen als</label>
-            <select id="custom-tile-metric">
-              <option value="count">Anzahl Pferde</option>
-              <option value="gp">Ø GP</option>
-              <option value="ext">Ø Ext</option>
-              <option value="extpct">Ø Ext%</option>
-              <option value="int">Ø Int</option>
-            </select>
-          </div>
-          <div>
-            <label for="custom-tile-source">Teilmenge festlegen über</label>
-            <select id="custom-tile-source">
-              <option value="preset">Gespeicherte Filtervorlage</option>
-              <option value="custom">Rasse/Besitzer/Geschlecht/ZZL/Alter</option>
-            </select>
-          </div>
-        </div>
-        <div id="custom-tile-preset-fields" class="form-grid">
-          <div>
-            <label for="custom-tile-preset-select">Filtervorlage</label>
-            <select id="custom-tile-preset-select"><option value="">Bitte wählen…</option></select>
-          </div>
-        </div>
-        <div id="custom-tile-adhoc-fields" class="form-grid" hidden>
-          <div><label for="custom-tile-breed">Rasse</label><select id="custom-tile-breed"><option value="">Alle</option></select></div>
-          <div><label for="custom-tile-owner">Besitzer</label><select id="custom-tile-owner"><option value="">Alle</option></select></div>
-          <div>
-            <label for="custom-tile-gender">Geschlecht</label>
-            <select id="custom-tile-gender">
-              <option value="">Alle</option>
-              <option value="Stute">Stute</option>
-              <option value="Hengst">Hengst</option>
-              <option value="Wallach">Wallach</option>
-              <option value="Hengstfohlen">Hengstfohlen</option>
-              <option value="Stutfohlen">Stutfohlen</option>
-            </select>
-          </div>
-          <div>
-            <label for="custom-tile-zzl">ZZL</label>
-            <select id="custom-tile-zzl">
-              <option value="">Alle</option>
-              <option value="true">Ja</option>
-              <option value="false">Nein</option>
-            </select>
-          </div>
-          <div><label for="custom-tile-age-min">Alter von (Jahre)</label><input type="number" id="custom-tile-age-min" min="0" /></div>
-          <div><label for="custom-tile-age-max">Alter bis (Jahre)</label><input type="number" id="custom-tile-age-max" min="0" /></div>
-        </div>
-        <div class="form-actions">
-          <button type="button" id="save-custom-tile-btn" class="secondary small">Kachel hinzufügen</button>
-          <button type="button" id="cancel-custom-tile-btn" class="secondary small">Abbrechen</button>
-        </div>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Hinweise in der Übersicht</legend>
-      <p class="muted small">
-        Legt fest, welche der folgenden Hinweiskästen oben in der
-        Übersicht angezeigt werden. Betrifft nur die Anzeige - die
-        automatische Vergabe des Schlagworts „GBH“ bei Pferden ab 25
-        Jahren läuft unabhängig davon immer weiter. „Fehlende Daten“ und
-        „Vorgeschlagene Schlagwörter“ lassen sich nicht abschalten, da
-        dort direkt gehandelt werden kann (Felder ergänzen bzw.
-        Vorschläge übernehmen/verwerfen).
-      </p>
+      <legend>Menü</legend>
       <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
-        <input type="checkbox" id="notice-foal-stall-checkbox" style="width: auto;" checked />
-        Fohlen sind 6 Monate alt (Stall-Erinnerung)
-      </label>
-      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
-        <input type="checkbox" id="notice-age3-checkbox" style="width: auto;" checked />
-        3 Jahre alt geworden (Bild-Erinnerung)
-      </label>
-      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
-        <input type="checkbox" id="notice-age25-checkbox" style="width: auto;" checked />
-        Ab 25 Jahren (GBH-Hinweis)
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Besitzer-Filter beim Start der Übersicht</legend>
-      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
-        <input type="checkbox" id="default-owner-filter-checkbox" style="width: auto;" checked />
-        Übersicht startet standardmäßig mit "Nur meine" Pferde
+        <input type="checkbox" id="verpaarung-enabled-checkbox" style="width: auto;" checked />
+        💞 Verpaarungs-Log im Menü anzeigen
       </label>
       <p class="muted small">
-        Die Übersicht setzt den Besitzer-Filter dann beim Öffnen automatisch
-        auf dein eigenes Konto - du siehst zunächst nur deine eigenen Pferde
-        und kannst den Filter jederzeit selbst auf "Alle" oder ein anderes
-        Konto ändern. Deaktiviert startet die Übersicht wie bisher
-        ungefiltert. Greift nicht, wenn eine eigene Standard-Filtervorlage
-        gesetzt ist (die entscheidet dann selbst über den Besitzer-Filter).
+        Deaktiviert blendet den Menüpunkt „Verpaarungs-Log“ nur für dein
+        eigenes Konto aus - die Daten selbst bleiben unverändert und über
+        die Adresse <code>verpaarung.html</code> weiterhin erreichbar.
       </p>
     </fieldset>
+    </section>
 
-    <fieldset>
-      <legend>"Bestes Kind" in der Übersicht</legend>
-      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
-        <input type="checkbox" id="best-child-badges-checkbox" style="width: auto;" checked />
-        ★ Symbol-Spalte "Bestes Kind" anzeigen
-      </label>
-      <p class="muted small">
-        Zeigt je Vater/Mutter den gleichgeschlechtigen Nachkommen, der bei
-        GP/Ext/Ext%/Int am besten unter seinen Geschwistern abschneidet
-        (Söhne vs. Vater, Töchter vs. Mutter) - inklusive dem zugehörigen
-        Filter "Nur beste Söhne/Töchter". Deaktiviert blendet Spalte und
-        Filter für dein eigenes Konto komplett aus und überspringt auch
-        die Berechnung dafür.
-      </p>
-    </fieldset>
-
+    <section class="tab-panel" data-tab-panel="admin" hidden>
     <fieldset id="admin-settings-fieldset" hidden>
       <legend>Admin: Eingefügten Spieltext speichern</legend>
       <label style="display:flex; align-items:flex-start; gap:0.5rem; font-weight:400;">
@@ -383,21 +416,9 @@
       </p>
       <span id="store-raw-text-status" class="muted small"></span>
     </fieldset>
+    </section>
 
-    <fieldset>
-      <legend>Menü</legend>
-      <label style="display: flex; align-items: center; gap: 0.4rem; font-weight: normal;">
-        <input type="checkbox" id="verpaarung-enabled-checkbox" style="width: auto;" checked />
-        💞 Verpaarungs-Log im Menü anzeigen
-      </label>
-      <p class="muted small">
-        Deaktiviert blendet den Menüpunkt „Verpaarungs-Log“ nur für dein
-        eigenes Konto aus - die Daten selbst bleiben unverändert und über
-        die Adresse <code>verpaarung.html</code> weiterhin erreichbar.
-      </p>
-    </fieldset>
-
-    <div class="form-actions">
+    <div class="form-actions" id="settings-save-row">
       <button type="button" id="save-settings-btn">Speichern</button>
       <span id="settings-status" class="muted small"></span>
     </div>

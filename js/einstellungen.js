@@ -16,6 +16,7 @@ async function init() {
   if (!session) return;
   await renderSharedNav(session);
   currentUserId = session.user.id;
+  wireSettingsTabs(isAdminSession(session));
   if (isAdminSession(session)) await setupAdminSettings();
 
   await populateBreedCheckboxes();
@@ -35,6 +36,29 @@ async function init() {
   // Zuletzt, damit ein Fehler dort (z.B. fehlende Migration 054) die übrigen
   // Einstellungen nicht blockiert (js/zuchtplanerVorlagen.js).
   await setupZuchtplanerVorlagen(currentUserId);
+}
+
+// Reiter der Seite. Die Adresse merkt sich den Reiter (#zuchtplaner usw.),
+// damit Neuladen und Direktlinks dort landen. "Speichern" unten gilt für alle
+// Reiter zusammen; in "Zuchtplaner" und "Admin" wirkt alles sofort, dort wird
+// der Knopf ausgeblendet.
+function wireSettingsTabs(isAdmin) {
+  const buttons = [...document.querySelectorAll('#settings-tabs .tab-btn')];
+  if (isAdmin) buttons.find((b) => b.dataset.tab === 'admin').hidden = false;
+
+  const show = (tab) => {
+    buttons.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('[data-tab-panel]').forEach((p) => { p.hidden = p.dataset.tabPanel !== tab; });
+    document.getElementById('settings-save-row').hidden = tab === 'zuchtplaner' || tab === 'admin';
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    show(b.dataset.tab);
+    history.replaceState(null, '', `#${b.dataset.tab}`);
+  }));
+
+  // "#zuchtplaner-vorlagen" ist der Link aus dem Zuchtplaner.
+  const hash = window.location.hash.slice(1).replace('zuchtplaner-vorlagen', 'zuchtplaner');
+  if (buttons.some((b) => b.dataset.tab === hash && !b.hidden)) show(hash);
 }
 
 // Baut die Dashboard-Kacheln-Liste aus dashboardTiles (Reihenfolge +
