@@ -641,6 +641,8 @@ label {
 .checkdrop-tristate[data-state="include"] .tristate-box::before { content: '✓'; }
 .checkdrop-tristate[data-state="exclude"] .tristate-box { background: var(--danger); border-color: var(--danger); }
 .checkdrop-tristate[data-state="exclude"] .tristate-box::before { content: '✕'; }
+.checkdrop-tristate[data-state="any"] .tristate-box { background: var(--info, #3b7dc4); border-color: var(--info, #3b7dc4); }
+.checkdrop-tristate[data-state="any"] .tristate-box::before { content: '±'; }
 .checkdrop-empty { padding: 0.3rem; font-size: 0.85rem; color: var(--muted); }
 
 /* --- Nav-Dropdowns in der Kopfzeile (MDR-Planer/MDR-DB/Konto, siehe

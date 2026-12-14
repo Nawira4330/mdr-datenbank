@@ -13,6 +13,8 @@ const ZP_COLOR_WISHES = [
 ];
 const ZP_TAG_NONE = '__none__';
 const ZP_NEXT_STATE = { neutral: 'include', include: 'exclude', exclude: 'neutral' };
+// Farbwünsche haben zusätzlich "und/oder" (mindestens eine der so markierten).
+const ZP_NEXT_COLOR_STATE = { neutral: 'include', include: 'exclude', exclude: 'any', any: 'neutral' };
 
 let zpUserId = null;
 let zpVorlagen = [];
@@ -38,7 +40,7 @@ async function setupZuchtplanerVorlagen(userId) {
   const form = document.getElementById('zp-form');
   form.addEventListener('click', (e) => {
     const item = e.target.closest('.checkdrop-tristate');
-    if (item) item.dataset.state = ZP_NEXT_STATE[item.dataset.state] || 'neutral';
+    if (item) zpCycle(item);
     const bulk = e.target.closest('[data-zp-bulk]');
     if (bulk) zpSetStates('zp-breeds', bulk.dataset.zpBulk === 'all' ? breeds : [], []);
   });
@@ -46,7 +48,7 @@ async function setupZuchtplanerVorlagen(userId) {
     const item = e.target.closest('.checkdrop-tristate');
     if (!item || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
-    item.dataset.state = ZP_NEXT_STATE[item.dataset.state] || 'neutral';
+    zpCycle(item);
   });
   document.getElementById('zp-breed-mode').addEventListener('change', zpUpdateVisibility);
   document.getElementById('zp-sort').addEventListener('change', zpUpdateVisibility);
@@ -67,6 +69,11 @@ async function setupZuchtplanerVorlagen(userId) {
   await zpLoad();
 }
 
+function zpCycle(item) {
+  const next = item.closest('#zp-farben') ? ZP_NEXT_COLOR_STATE : ZP_NEXT_STATE;
+  item.dataset.state = next[item.dataset.state] || 'neutral';
+}
+
 function zpRenderList(containerId, entries) {
   document.getElementById(containerId).innerHTML = entries.map(([value, label]) =>
     `<div class="checkdrop-item checkdrop-tristate" data-value="${escapeHtml(value)}" data-state="neutral" role="button" tabindex="0">
@@ -78,10 +85,11 @@ function zpStates(containerId, state) {
   return [...document.querySelectorAll(`#${containerId} .checkdrop-tristate[data-state="${state}"]`)].map((el) => el.dataset.value);
 }
 
-function zpSetStates(containerId, include = [], exclude = []) {
+function zpSetStates(containerId, include = [], exclude = [], any = []) {
   document.querySelectorAll(`#${containerId} .checkdrop-tristate`).forEach((el) => {
     el.dataset.state = include.includes(el.dataset.value) ? 'include'
-      : exclude.includes(el.dataset.value) ? 'exclude' : 'neutral';
+      : exclude.includes(el.dataset.value) ? 'exclude'
+        : any.includes(el.dataset.value) ? 'any' : 'neutral';
   });
 }
 
@@ -103,7 +111,7 @@ function zpFillForm(vorlage) {
   document.getElementById('zp-sort').value = s.sortMode || 'best';
   document.getElementById('zp-combo-second').value = s.comboSecond || 'extpct';
   document.getElementById('zp-combo-weight').value = s.comboWeight ?? 50;
-  zpSetStates('zp-farben', s.farben?.include, s.farben?.exclude);
+  zpSetStates('zp-farben', s.farben?.include, s.farben?.exclude, s.farben?.any);
   zpSetStates('zp-tags', s.tags?.include, s.tags?.exclude);
   document.getElementById('zp-owner').value = s.owner || '';
   zpUpdateVisibility();
@@ -122,7 +130,7 @@ function zpCollect() {
     sortMode: document.getElementById('zp-sort').value,
     comboSecond: document.getElementById('zp-combo-second').value,
     comboWeight: Number.isFinite(weight) ? Math.min(100, Math.max(0, weight)) : 50,
-    farben: { include: zpStates('zp-farben', 'include'), exclude: zpStates('zp-farben', 'exclude') },
+    farben: { include: zpStates('zp-farben', 'include'), any: zpStates('zp-farben', 'any'), exclude: zpStates('zp-farben', 'exclude') },
     tags: { include: zpStates('zp-tags', 'include'), exclude: zpStates('zp-tags', 'exclude') },
     owner: document.getElementById('zp-owner').value,
   };
