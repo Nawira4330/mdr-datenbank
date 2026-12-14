@@ -19,9 +19,8 @@ const ZP_NEXT_COLOR_STATE = { neutral: 'include', include: 'exclude', exclude: '
 let zpUserId = null;
 let zpVorlagen = [];
 let zpEditingId = null;
-// Erlaubte Mix-Rassen (Rasselos) lassen sich nur im Zuchtplaner wählen -
-// beim Bearbeiten hier unverändert mitnehmen.
-let zpMix = [];
+// Rassen, die in den Mischungen der rasselosen Pferde vorkommen.
+let zpMixBreeds = [];
 
 async function setupZuchtplanerVorlagen(userId) {
   zpUserId = userId;
@@ -29,6 +28,7 @@ async function setupZuchtplanerVorlagen(userId) {
 
   const breeds = [...document.querySelectorAll('#breed-checkboxes input[type="checkbox"]')].map((cb) => cb.value);
   zpRenderList('zp-breeds', breeds.map((b) => [b, b]));
+  zpMixBreeds = await zpLoadMixBreeds();
   zpRenderList('zp-farben', ZP_COLOR_WISHES.map((c) => [c, c]));
   zpRenderList('zp-tags', [...HORSE_TAG_OPTIONS.map((t) => [t.label, t.label]), [ZP_TAG_NONE, 'Kein Schlagwort']]);
 
@@ -43,12 +43,14 @@ async function setupZuchtplanerVorlagen(userId) {
     if (item) zpCycle(item);
     const bulk = e.target.closest('[data-zp-bulk]');
     if (bulk) zpSetStates('zp-breeds', bulk.dataset.zpBulk === 'all' ? breeds : [], []);
+    if (item || bulk) zpUpdateVisibility();
   });
   form.addEventListener('keydown', (e) => {
     const item = e.target.closest('.checkdrop-tristate');
     if (!item || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     zpCycle(item);
+    zpUpdateVisibility();
   });
   document.getElementById('zp-breed-mode').addEventListener('change', zpUpdateVisibility);
   document.getElementById('zp-sort').addEventListener('change', zpUpdateVisibility);
@@ -67,6 +69,30 @@ async function setupZuchtplanerVorlagen(userId) {
 
   zpFillForm(null);
   await zpLoad();
+}
+
+// Gleiche Zerlegung wie rasselosMixBreeds in mdr-planer/js/breedFilter.js
+// ("50.00% Knabstrupper, 25% American Paint Horse") - die Namen müssen exakt
+// übereinstimmen, deshalb hier nichts umschreiben.
+async function zpLoadMixBreeds() {
+  const { data, error } = await fetchAllRows(
+    supabaseClient.from('horses').select('breed_composition').eq('breed', 'Rasselos'),
+  );
+  if (error && !data) return [];
+  const names = data.flatMap((h) => String(h.breed_composition || '').split(',')
+    .map((part) => part.trim().match(/^[\d.,]+\s*%\s+(.+)$/))
+    .filter(Boolean)
+    .map((m) => m[1].trim()));
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+// Häkchenliste der erlaubten Mix-Rassen; bereits gespeicherte bleiben auch
+// dann sichtbar, wenn derzeit kein Pferd diese Rasse im Mix hat.
+function zpRenderMix(selected) {
+  const names = [...new Set([...zpMixBreeds, ...selected])].sort((a, b) => a.localeCompare(b, 'de'));
+  document.getElementById('zp-mix').innerHTML = names.length ? names.map((n) =>
+    `<label><input type="checkbox" value="${escapeHtml(n)}" ${selected.includes(n) ? 'checked' : ''} /> ${escapeHtml(n)}</label>`
+  ).join('') : '<p class="muted small">Keine Rasseanteile bei Rasselosen erfasst.</p>';
 }
 
 function zpCycle(item) {
@@ -95,13 +121,17 @@ function zpSetStates(containerId, include = [], exclude = [], any = []) {
 
 function zpUpdateVisibility() {
   document.getElementById('zp-breed-fields').hidden = document.getElementById('zp-breed-mode').value !== 'custom';
+  // Reinrassigkeit und Mix-Rassen wirken nur, wenn "Rasselos" eingeschlossen ist.
+  const rasselos = zpStates('zp-breeds', 'include').includes('Rasselos');
+  document.getElementById('zp-rasselos-fields').hidden = !rasselos;
+  document.getElementById('zp-rasselos-hint').hidden = rasselos;
   document.getElementById('zp-combo-fields').hidden = document.getElementById('zp-sort').value !== 'combo';
 }
 
 function zpFillForm(vorlage) {
   const s = vorlage?.settings || {};
   zpEditingId = vorlage?.id || null;
-  zpMix = s.breeds?.mix || [];
+  zpRenderMix(s.breeds?.mix || []);
   document.getElementById('zp-form-title').textContent = vorlage ? `Vorlage „${vorlage.name}“ bearbeiten` : 'Neue Vorlage';
   document.getElementById('zp-name').value = vorlage?.name || '';
   document.getElementById('zp-breed-mode').value = s.breeds ? 'custom' : 'auto';
@@ -124,7 +154,7 @@ function zpCollect() {
       include: zpStates('zp-breeds', 'include'),
       exclude: zpStates('zp-breeds', 'exclude'),
       rasselos: document.getElementById('zp-rasselos').value,
-      mix: zpMix,
+      mix: [...document.querySelectorAll('#zp-mix input:checked')].map((cb) => cb.value),
     } : null,
     schwerpunkt: document.getElementById('zp-schwerpunkt').value,
     sortMode: document.getElementById('zp-sort').value,

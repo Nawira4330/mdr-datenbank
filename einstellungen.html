@@ -281,16 +281,21 @@
           <button type="button" class="secondary small" data-zp-bulk="all">Alle anwählen</button>
           <button type="button" class="secondary small" data-zp-bulk="none">Alle abwählen</button>
           <div id="zp-breeds" class="checkbox-list"></div>
-          <label for="zp-rasselos">Rasselos: Reinrassigkeit (wenn „Rasselos“ gewählt ist)</label>
-          <select id="zp-rasselos">
-            <option value="">Alle</option>
-            <option value="gt25">&gt; 25%</option>
-            <option value="lt25">&lt; 25%</option>
-            <option value="gt50">&gt; 50%</option>
-            <option value="lt50">&lt; 50%</option>
-            <option value="gt75">&gt; 75%</option>
-            <option value="lt75">&lt; 75%</option>
-          </select>
+          <p class="muted small" id="zp-rasselos-hint">Für Vorgaben zu Rasselosen oben „Rasselos“ auf ✓ setzen.</p>
+          <div id="zp-rasselos-fields" hidden>
+            <label for="zp-rasselos">Rasselos: Reinrassigkeit</label>
+            <select id="zp-rasselos">
+              <option value="">Alle</option>
+              <option value="gt25">&gt; 25%</option>
+              <option value="lt25">&lt; 25%</option>
+              <option value="gt50">&gt; 50%</option>
+              <option value="lt50">&lt; 50%</option>
+              <option value="gt75">&gt; 75%</option>
+              <option value="lt75">&lt; 75%</option>
+            </select>
+            <p class="muted small">Rasselos: erlaubte Rassen im Mix. Angehakt bleiben nur Rasselose, deren Mischung ausschließlich aus diesen Rassen besteht. Nichts angehakt = keine Einschränkung.</p>
+            <div id="zp-mix" class="checkbox-list"></div>
+          </div>
         </div>
         <div class="form-grid">
           <div>
