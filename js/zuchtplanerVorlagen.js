@@ -7,7 +7,7 @@
 // Alles hier wirkt sofort, unabhängig vom "Speichern"-Knopf der Seite.
 
 const ZP_COLOR_WISHES = [
-  'Overo', 'Tobiano', 'Sabino', 'Roan', 'Champagne', 'Dun', 'Cream', 'Pearl (pl)',
+  'Scheckung', 'Overo', 'Tobiano', 'Sabino', 'Roan', 'Champagne', 'Dun', 'Cream', 'Pearl (pl)',
   'Pearl reinerbig (plpl)', 'Grey', 'Silver', 'Splashed', 'Leopard/Appaloosa',
   'Flaxen (sichtbar)', 'Flaxen-Träger (auch über Elternteil)',
 ];
