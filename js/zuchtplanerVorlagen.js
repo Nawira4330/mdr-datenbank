@@ -43,14 +43,12 @@ async function setupZuchtplanerVorlagen(userId) {
     if (item) zpCycle(item);
     const bulk = e.target.closest('[data-zp-bulk]');
     if (bulk) zpSetStates('zp-breeds', bulk.dataset.zpBulk === 'all' ? breeds : [], []);
-    if (item || bulk) zpUpdateVisibility();
   });
   form.addEventListener('keydown', (e) => {
     const item = e.target.closest('.checkdrop-tristate');
     if (!item || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     zpCycle(item);
-    zpUpdateVisibility();
   });
   document.getElementById('zp-breed-mode').addEventListener('change', zpUpdateVisibility);
   document.getElementById('zp-sort').addEventListener('change', zpUpdateVisibility);
@@ -121,10 +119,6 @@ function zpSetStates(containerId, include = [], exclude = [], any = []) {
 
 function zpUpdateVisibility() {
   document.getElementById('zp-breed-fields').hidden = document.getElementById('zp-breed-mode').value !== 'custom';
-  // Reinrassigkeit und Mix-Rassen wirken nur, wenn "Rasselos" eingeschlossen ist.
-  const rasselos = zpStates('zp-breeds', 'include').includes('Rasselos');
-  document.getElementById('zp-rasselos-fields').hidden = !rasselos;
-  document.getElementById('zp-rasselos-hint').hidden = rasselos;
   document.getElementById('zp-combo-fields').hidden = document.getElementById('zp-sort').value !== 'combo';
 }
 
