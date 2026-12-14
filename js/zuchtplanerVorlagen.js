@@ -77,16 +77,17 @@ async function zpLoadMixBreeds() {
     supabaseClient.from('horses').select('breed_composition').eq('breed', 'Rasselos'),
   );
   if (error && !data) return [];
-  const names = data.flatMap((h) => String(h.breed_composition || '').split(',')
-    .map((part) => part.trim().match(/^[\d.,]+\s*%\s+(.+)$/))
-    .filter(Boolean)
-    .map((m) => m[1].trim()));
+  const names = data.flatMap((h) => [...String(h.breed_composition || '').matchAll(/\d[\d.,]*\s*%\s*([^%,;\d]+)/g)]
+    .map((m) => m[1].trim())
+    .filter(Boolean));
   return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
 // Häkchenliste der erlaubten Mix-Rassen; bereits gespeicherte bleiben auch
 // dann sichtbar, wenn derzeit kein Pferd diese Rasse im Mix hat.
-function zpRenderMix(selected) {
+function zpRenderMix(saved) {
+  // Vorlagen können noch zusammengeklebte Namen mit "%" enthalten.
+  const selected = saved.filter((n) => !n.includes('%'));
   const names = [...new Set([...zpMixBreeds, ...selected])].sort((a, b) => a.localeCompare(b, 'de'));
   document.getElementById('zp-mix').innerHTML = names.length ? names.map((n) =>
     `<label><input type="checkbox" value="${escapeHtml(n)}" ${selected.includes(n) ? 'checked' : ''} /> ${escapeHtml(n)}</label>`

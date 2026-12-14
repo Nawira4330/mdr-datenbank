@@ -47,10 +47,12 @@ function parseBreedComposition(lines) {
   for (let i = reinIdx + 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line) continue;
-    const m = line.match(/^([\d.,]+)\s*%\s+(.+)$/);
-    if (!m) break;
-    const pct = m[1].replace(',', '.');
-    parts.push(`${pct}% ${normalizeBreed(m[2].trim())}`);
+    if (!/^[\d.,]+\s*%\s+./.test(line)) break;
+    // Manchmal stehen mehrere Anteile hintereinander in einer Zeile.
+    for (const m of line.matchAll(/(\d[\d.,]*)\s*%\s*([^%,;\d]+)/g)) {
+      const pct = m[1].replace(',', '.');
+      parts.push(`${pct}% ${normalizeBreed(m[2].trim())}`);
+    }
   }
   return parts.length ? parts.join(', ') : null;
 }

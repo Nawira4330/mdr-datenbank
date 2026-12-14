@@ -512,3 +512,19 @@ describe('Cream-Locus: höchstens zwei Kopien (Bugreport "CrCr Cr")', () => {
     assert.deepEqual(alleles(genes).sort(), ['Cr', 'pl']);
   });
 });
+
+describe('Rasseanteile (breed_composition)', () => {
+  const { parseHorseText } = require('../js/parser.js');
+  const compositionOf = (...lines) => parseHorseText(['Reinrassigkeit: 0 %', ...lines].join('\n')).breed_composition;
+
+  test('je Anteil eine Zeile', () => {
+    assert.equal(compositionOf('50.00 % Knabstrupper', '50.00 % Friese'), '50.00% Knabstrupper, 50.00% Friese');
+  });
+
+  test('mehrere Anteile in einer Zeile werden getrennt', () => {
+    assert.equal(
+      compositionOf('6.25 % Criollo 6,25 % Appaloosa 87.50 % APH'),
+      '6.25% Criollo, 6.25% Appaloosa, 87.50% American Paint Horse',
+    );
+  });
+});
