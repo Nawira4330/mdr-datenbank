@@ -1818,6 +1818,26 @@ function knownOwnerNames(index) {
   return [...index.values()].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
+// --- Hengst-Abzeichen ("Entthront"/"Krone", Übersicht) ---
+// Nutzerwunsch 2026-12-16: zwei verschiedene Kronen - je nachdem, ob es um Söhne DERSELBEN
+// oder einer FREMDEN Rasse geht.
+// - type (gleiche Rasse): 'crown' (goldene Krone) = ZZL und noch kein Sohn derselben Rasse;
+//   'outclassed' (Silbermedaille) = ein Sohn derselben Rasse ist überall besser.
+// - foreign (fremde Rasse, unabhängig davon): 'silver' (silberne Krone) = ZZL und mindestens ein
+//   Sohn einer anderen Rasse; 'bronze' (Bronzemedaille) = ein Sohn einer anderen Rasse ist
+//   überall besser (ersetzt die silberne Krone, gilt wie "Entthront" auch ohne ZZL).
+// sons: [{ breed, ... }]; isBetter(son) sagt, ob der Sohn in allen Werten besser ist.
+function stallionBadgeState({ breed, breedingAllowed, sons = [], isBetter }) {
+  const same = sons.filter((s) => s.breed === breed);
+  const other = sons.filter((s) => s.breed !== breed);
+  let type = null;
+  if (!same.length) type = breedingAllowed === true ? 'crown' : null;
+  else if (same.some(isBetter)) type = 'outclassed';
+  let foreign = null;
+  if (other.length) foreign = other.some(isBetter) ? 'bronze' : (breedingAllowed === true ? 'silver' : null);
+  return type || foreign ? { type, foreign } : null;
+}
+
 // --- Pferdebilder im eigenen Speicher (Bucket "horse-images") ---
 // Nutzerwunsch 2026-10-14: Bilder liegen im eigenen Speicher (statt nur als Link
 // auf das Spiel, wo sie verschwinden koennen), werden nur beim Aendern der
@@ -1989,7 +2009,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isDoubledAllele, halveDoubledAllele, pintoPatternsFromColors,
     presentGenesSummary, parentHomozygousLoci, parentColorHints,
     pintoParentHints, parentsMightHavePearl, missingDataLabels,
-    TRISTATE_CYCLE, cycleTristateItem, findPedigreeSuspects, fetchAllRows, genderGroup, horseImageThumbUrl, buildOwnerIndex, canonicalOwnerName, knownOwnerNames,
+    TRISTATE_CYCLE, cycleTristateItem, findPedigreeSuspects, fetchAllRows, genderGroup, horseImageThumbUrl, stallionBadgeState, buildOwnerIndex, canonicalOwnerName, knownOwnerNames,
     RECESSIVE_CARRIER_TRAITS, isVisiblyHomozygousForTrait,
   };
 }

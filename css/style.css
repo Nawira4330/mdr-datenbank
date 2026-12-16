@@ -869,6 +869,8 @@ details.collapsible > .compare-avg-block {
    ein fester Zustand, kein besser/gleich/schlechter-Spektrum). Läuft mit
    demselben Ein-/Ausschalter wie "Bestes Kind" (body.hide-best-child). */
 .stallion-badge { font-size: 1rem; line-height: 1; cursor: default; margin-right: 0.15rem; }
+/* Silberne Krone (Söhne einer anderen Rasse): dasselbe Emoji entfärbt und aufgehellt */
+.stallion-crown-foreign { filter: grayscale(1) brightness(1.15); }
 
 /* Einstellungen -> "Bestes Kind"-Funktion abgeschaltet (siehe
    bestChildBadgesEnabled in list.js) - blendet Spalte und Filterfeld

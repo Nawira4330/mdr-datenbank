@@ -619,30 +619,20 @@ function loadBestChildBadges() {
   }
   bestChildBadges = badges;
 
-  // "Entthront"/"Krone"-Abzeichen (Nutzerwunsch, siehe rowHtml) - nutzt
-  // dieselbe sonsByFather-Gruppierung wie oben, deshalb hier im selben
-  // Durchlauf statt einer weiteren eigenen Abfrage:
-  // - "Entthront" (🥈): der Hengst hat mindestens einen männlichen
-  //   Nachkommen, der bei ALLEN 4 Werten (GP/Ext/Ext%/Int) besser ist -
-  //   nur wenn bei Vater UND Sohn alle 4 Werte bekannt sind (sonst keine
-  //   verlässliche "überall besser"-Aussage möglich).
-  // - "Krone" (👑): der Hengst hat ZZL, aber (noch) GAR KEINEN
-  //   männlichen Nachkommen in der Datenbank (weder in sonsByFather
-  //   vertreten noch sonstwie).
+  // Hengst-Abzeichen (Nutzerwunsch, siehe stallionBadgeState in parser.js und rowHtml) - nutzt
+  // dieselbe sonsByFather-Gruppierung wie oben, deshalb hier im selben Durchlauf statt einer
+  // weiteren eigenen Abfrage. "Überall besser" setzt alle 4 Werte bei Vater UND Sohn voraus.
   const stallions = new Map();
   for (const h of data) {
     if (h.gender !== 'Hengst') continue;
-    // Nur Söhne derselben Rasse wie der Hengst zählen (Söhne anderer Rasse: keine Konkurrenz).
-    const breed = bestChildBreedKey(h);
-    const sons = (sonsByFather.get(h.name) || []).filter((s) => s.breed === breed);
-    if (!sons || !sons.length) {
-      if (h.breeding_allowed === true) stallions.set(h.id, { type: 'crown' });
-      continue;
-    }
     const fatherStats = quickPerfStats(h);
-    if (sons.some((s) => isBetterInEveryMetric(s.stats, fatherStats))) {
-      stallions.set(h.id, { type: 'outclassed' });
-    }
+    const state = stallionBadgeState({
+      breed: bestChildBreedKey(h),
+      breedingAllowed: h.breeding_allowed,
+      sons: sonsByFather.get(h.name) || [],
+      isBetter: (s) => isBetterInEveryMetric(s.stats, fatherStats),
+    });
+    if (state) stallions.set(h.id, state);
   }
   stallionBadges = stallions;
 }
@@ -1501,6 +1491,7 @@ function applyClientFilters(rows) {
   const bestChild = document.querySelector('#f-best-child')?.dataset.state || 'neutral';
   const stallionOutclassed = document.querySelector('#f-stallion-outclassed')?.dataset.state || 'neutral';
   const stallionCrown = document.querySelector('#f-stallion-crown')?.dataset.state || 'neutral';
+  const stallionForeign = document.querySelector('#f-stallion-foreign')?.dataset.state || 'neutral';
   const ageMinStr = document.querySelector('#f-age-min').value;
   const ageMaxStr = document.querySelector('#f-age-max').value;
   const ageMin = ageMinStr === '' ? null : Number(ageMinStr);
@@ -1534,6 +1525,8 @@ function applyClientFilters(rows) {
     if (stallionOutclassed === 'exclude' && stallionBadges.get(row.id)?.type === 'outclassed') return false;
     if (stallionCrown === 'include' && stallionBadges.get(row.id)?.type !== 'crown') return false;
     if (stallionCrown === 'exclude' && stallionBadges.get(row.id)?.type === 'crown') return false;
+    if (stallionForeign === 'include' && !stallionBadges.get(row.id)?.foreign) return false;
+    if (stallionForeign === 'exclude' && stallionBadges.get(row.id)?.foreign) return false;
 
     // Nur bei der Standardauswahl "Alle" (kein konkreter Rasse-Filter
     // gewählt) wirken die bevorzugten Rassen aus den Einstellungen -
@@ -1738,10 +1731,14 @@ function rowHtml(h) {
   // gleichzeitig auftreten (z.B. ein Hengst ist selbst "Bestes Kind" UND
   // wurde von einem eigenen Sohn übertroffen).
   const stallionBadge = stallionBadges.get(h.id);
+  const STALLION_BADGE_HTML = {
+    crown: '<span class="stallion-badge stallion-crown" title="Goldene Krone: hat ZZL, aber noch keinen männlichen Nachkommen derselben Rasse in der Datenbank">👑</span>',
+    outclassed: '<span class="stallion-badge stallion-outclassed" title="Entthront: mindestens ein männlicher Nachkomme derselben Rasse ist bei GP/Ext/Ext%/Int ausnahmslos besser als dieser Hengst">🥈</span>',
+    silver: '<span class="stallion-badge stallion-crown-foreign" title="Silberne Krone: hat männliche Nachkommen einer anderen Rasse (keiner davon ist überall besser)">👑</span>',
+    bronze: '<span class="stallion-badge stallion-bronze" title="Ein männlicher Nachkomme einer anderen Rasse ist bei GP/Ext/Ext%/Int ausnahmslos besser als dieser Hengst">🥉</span>',
+  };
   const stallionCell = stallionBadge
-    ? (stallionBadge.type === 'outclassed'
-      ? '<span class="stallion-badge stallion-outclassed" title="Entthront: mindestens ein männlicher Nachkomme ist bei GP/Ext/Ext%/Int ausnahmslos besser als dieser Hengst">🥈</span>'
-      : '<span class="stallion-badge stallion-crown" title="Krone: hat ZZL, aber noch keinen männlichen Nachkommen in der Datenbank">👑</span>')
+    ? (STALLION_BADGE_HTML[stallionBadge.type] || '') + (STALLION_BADGE_HTML[stallionBadge.foreign] || '')
     : '';
   const bestChildCell = bestChildSummaryStar + stallionCell;
 
@@ -1884,6 +1881,7 @@ function wireFilterForm() {
     document.querySelector('#f-best-child').dataset.state = 'neutral';
     document.querySelector('#f-stallion-outclassed').dataset.state = 'neutral';
     document.querySelector('#f-stallion-crown').dataset.state = 'neutral';
+    document.querySelector('#f-stallion-foreign').dataset.state = 'neutral';
     updateFilterHintBadge();
     renderFilteredTable();
   });
@@ -1904,6 +1902,7 @@ function wireFilterForm() {
   wireStandaloneTristate('f-best-child');
   wireStandaloneTristate('f-stallion-outclassed');
   wireStandaloneTristate('f-stallion-crown');
+  wireStandaloneTristate('f-stallion-foreign');
   // "— N aktiv (Feld)"-Hinweis neben "🔍 Filter" (siehe MixD.dc.html) - auf
   // jede Eingabe/Auswahl im Formular reagieren, nicht erst beim Filtern
   // (Submit), damit der Hinweis den tatsächlichen Feldinhalt widerspiegelt.
@@ -1935,6 +1934,7 @@ function activeFilterDescriptions() {
   if (document.querySelector('#f-best-child').dataset.state !== 'neutral') list.push('Bestes Kind');
   if (document.querySelector('#f-stallion-outclassed').dataset.state !== 'neutral') list.push('Entthront');
   if (document.querySelector('#f-stallion-crown').dataset.state !== 'neutral') list.push('Krone');
+  if (document.querySelector('#f-stallion-foreign').dataset.state !== 'neutral') list.push('Silberne Krone');
   const tagActive = getCheckDropdownTristate('f-tag-drop');
   if (tagActive.include.length || tagActive.exclude.length) list.push('Schlagwörter');
   if (val('#f-tag-note').trim()) list.push('Schlagwort-Notiz');
@@ -2167,6 +2167,7 @@ function collectFilterState() {
     bestChild: document.querySelector('#f-best-child').dataset.state,
     stallionOutclassed: document.querySelector('#f-stallion-outclassed').dataset.state,
     stallionCrown: document.querySelector('#f-stallion-crown').dataset.state,
+    stallionForeign: document.querySelector('#f-stallion-foreign').dataset.state,
     tags: getCheckDropdownTristate('f-tag-drop'),
     tagNote: document.querySelector('#f-tag-note').value,
     genetik: getCheckDropdownTristate('f-genetik-drop'),
@@ -2212,6 +2213,7 @@ async function applyFilterState(state) {
   document.querySelector('#f-best-child').dataset.state = bestChildState;
   document.querySelector('#f-stallion-outclassed').dataset.state = state.stallionOutclassed || 'neutral';
   document.querySelector('#f-stallion-crown').dataset.state = state.stallionCrown || 'neutral';
+  document.querySelector('#f-stallion-foreign').dataset.state = state.stallionForeign || 'neutral';
   document.querySelector('#f-tag-note').value = state.tagNote || '';
   // Ältere gespeicherte Vorlagen (vor der Dreifach-Auswahl bei Genetik/
   // EKH/Schlagwörtern) speichern hier noch ein flaches Array statt
@@ -2641,9 +2643,11 @@ function matchesPresetFilters(h, state) {
   if (s.stallionOutclassed === 'exclude' && stallionBadges.get(h.id)?.type === 'outclassed') return false;
   if (s.stallionCrown === 'include' && stallionBadges.get(h.id)?.type !== 'crown') return false;
   if (s.stallionCrown === 'exclude' && stallionBadges.get(h.id)?.type === 'crown') return false;
+  if (s.stallionForeign === 'include' && !stallionBadges.get(h.id)?.foreign) return false;
+  if (s.stallionForeign === 'exclude' && stallionBadges.get(h.id)?.foreign) return false;
   const toTristate = (v) => (Array.isArray(v) ? { include: v, exclude: [] } : (v || { include: [], exclude: [] }));
   const genetik = toTristate(s.genetik);
-  if (genetik.include.length && !genetik.include.every((locus) => matchesGenetikLocus(h, locus))) return false;
+  if (genetik.include.length && !matchesGenetikIncludes(h, genetik.include)) return false;
   if (genetik.exclude.some((locus) => matchesGenetikLocus(h, locus))) return false;
   const ekh = toTristate(s.ekh);
   if (ekh.include.length && !matchesEkh(h, ekh.include)) return false;
