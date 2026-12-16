@@ -400,6 +400,8 @@ async function loadCurrentSettings() {
   // abhaken.
   const hidden = new Set(data.hidden_notices || []);
   document.getElementById('notice-foal-stall-checkbox').checked = !hidden.has('foalStall');
+  // "showAge2" ist ein Einschalt-Merker (Standard aus), siehe renderAge2Notice in list.js
+  document.getElementById('notice-age2-checkbox').checked = hidden.has('showAge2');
   document.getElementById('notice-age3-checkbox').checked = !hidden.has('age3');
   document.getElementById('notice-age25-checkbox').checked = !hidden.has('age25');
 
@@ -432,6 +434,7 @@ async function onSave() {
   const profileNavSort = document.getElementById('profile-nav-sort-select').value || null;
   const hiddenNotices = [
     !document.getElementById('notice-foal-stall-checkbox').checked ? 'foalStall' : null,
+    document.getElementById('notice-age2-checkbox').checked ? 'showAge2' : null,
     !document.getElementById('notice-age3-checkbox').checked ? 'age3' : null,
     !document.getElementById('notice-age25-checkbox').checked ? 'age25' : null,
   ].filter(Boolean);

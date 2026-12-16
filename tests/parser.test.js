@@ -16,7 +16,7 @@ const {
   missingDataLabels,
   cycleTristateItem,
   RECESSIVE_CARRIER_TRAITS, isVisiblyHomozygousForTrait,
-  findPedigreeSuspects, parseHorseText, fetchAllRows, genderGroup, horseImageThumbUrl,
+  findPedigreeSuspects, parseHorseText, fetchAllRows, genderGroup, horseImageThumbUrl, horsesAgedTwo,
 } = require('../js/parser.js');
 
 // Tage-Offset statt fester Kalenderdaten, damit die Tests unabhängig vom
@@ -441,6 +441,17 @@ describe('horseImageThumbUrl: Vorschau-Datei zum gespeicherten Pferdebild', () =
     assert.equal(horseImageThumbUrl(base + '1700000000-abcd1234.jpg'), base + '1700000000-abcd1234.jpg');
     assert.equal(horseImageThumbUrl('https://www.morning-dust-ranch.de/x/793014_007.png'), 'https://www.morning-dust-ranch.de/x/793014_007.png');
     assert.equal(horseImageThumbUrl(null), null);
+  });
+});
+
+describe('horsesAgedTwo: Hinweis "2 Jahre alt" (30 reale Tage = 1 Spieljahr)', () => {
+  const h = (id, days) => ({ id, birthdate: days == null ? null : daysAgo(days) });
+  test('nur Alter genau 2 Jahre (60 bis unter 90 Tage)', () => {
+    const horses = [h('a', 59), h('b', 61), h('c', 89), h('d', 91), h('e', 30), h('ohne', null)];
+    assert.deepEqual(horsesAgedTwo(horses).map((x) => x.id), ['b', 'c']);
+  });
+  test('abgehakte Pferde fehlen', () => {
+    assert.deepEqual(horsesAgedTwo([h('b', 61), h('c', 70)], ['b']).map((x) => x.id), ['c']);
   });
 });
 

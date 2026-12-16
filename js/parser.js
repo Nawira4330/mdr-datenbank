@@ -1818,6 +1818,13 @@ function knownOwnerNames(index) {
   return [...index.values()].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
+// Hinweis "2 Jahre alt" (Übersicht): alle Pferde im 3. Spieljahr (Alter genau 2 Jahre), die nicht
+// als erledigt abgehakt sind. Sie fallen mit dem 3. Geburtstag von selbst heraus.
+function horsesAgedTwo(horses, doneIds = []) {
+  const done = new Set(doneIds);
+  return (horses || []).filter((h) => gameAgeYearsMonths(h.birthdate)?.years === 2 && !done.has(h.id));
+}
+
 // --- Hengst-Abzeichen ("Entthront"/"Krone", Übersicht) ---
 // Nutzerwunsch 2026-12-16: zwei verschiedene Kronen - je nachdem, ob es um Söhne DERSELBEN
 // oder einer FREMDEN Rasse geht.
@@ -2009,7 +2016,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isDoubledAllele, halveDoubledAllele, pintoPatternsFromColors,
     presentGenesSummary, parentHomozygousLoci, parentColorHints,
     pintoParentHints, parentsMightHavePearl, missingDataLabels,
-    TRISTATE_CYCLE, cycleTristateItem, findPedigreeSuspects, fetchAllRows, genderGroup, horseImageThumbUrl, stallionBadgeState, buildOwnerIndex, canonicalOwnerName, knownOwnerNames,
+    TRISTATE_CYCLE, cycleTristateItem, findPedigreeSuspects, fetchAllRows, genderGroup, horseImageThumbUrl, stallionBadgeState, horsesAgedTwo, buildOwnerIndex, canonicalOwnerName, knownOwnerNames,
     RECESSIVE_CARRIER_TRAITS, isVisiblyHomozygousForTrait,
   };
 }

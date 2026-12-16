@@ -793,8 +793,10 @@ async function checkAgeNotices(session) {
     needsStall,
     `${needsStall.length} Fohlen ${needsStall.length === 1 ? 'ist' : 'sind'} 6 Monate alt`,
     '<p>Fohlen brauchen ab 6 Monaten einen eigenen Stall:</p>',
-    true,
+    onConfirmFoalStall,
   );
+
+  renderAge2Notice(withAge);
 
   // "Ist 3 geworden" gilt technisch das ganze 4. Spieljahr (30 Tage) -
   // zwei Einschränkungen, damit der Hinweis nur bei tatsächlich neu
@@ -869,7 +871,7 @@ function renderAgeNotice(selector, horses, summaryText, introHtml, confirmable) 
       // z.B. wenn der Stall schon vergeben ist, ohne auf das natürliche
       // Verschwinden mit 7 Monaten warten zu müssen.
       const confirmBtn = confirmable
-        ? `<button type="button" class="secondary small" data-confirm-foal-stall="${h.id}">✓ Erledigt</button>`
+        ? `<button type="button" class="secondary small" data-confirm-notice="${h.id}">✓ Erledigt</button>`
         : '';
       return `<li><a class="btn secondary icon-btn" href="horse.html?id=${h.id}" title="Bearbeiten">✏️</a> ${escapeHtml(h.name)} ${linkBtn} ${confirmBtn}</li>`;
     })
@@ -877,10 +879,49 @@ function renderAgeNotice(selector, horses, summaryText, introHtml, confirmable) 
   notice.innerHTML = `<summary><strong>Hinweis:</strong> ${summaryText}</summary>${introHtml}<ul>${list}</ul>`;
   notice.hidden = false;
   if (confirmable) {
-    notice.querySelectorAll('[data-confirm-foal-stall]').forEach((btn) => {
-      btn.addEventListener('click', () => onConfirmFoalStall(btn.dataset.confirmFoalStall));
+    notice.querySelectorAll('[data-confirm-notice]').forEach((btn) => {
+      btn.addEventListener('click', () => confirmable(btn.dataset.confirmNotice));
     });
   }
+}
+
+// Hinweis "2 Jahre alt" (Nutzerwunsch 2026-12-16): nur, wenn in den Einstellungen angeklickt
+// (Standard: aus). Gespeichert wird das als Merker "showAge2" in user_settings.hidden_notices -
+// anders als die übrigen Einträge dort (ausgeblendete Hinweise) ein Einschalt-Merker, so braucht
+// es keine neue Datenbank-Spalte. "✓ Erledigt" merkt sich der Browser (je Konto); ohne Abhaken
+// verschwindet ein Pferd mit dem 3. Geburtstag.
+function age2DoneKey() {
+  return `mdr_age2_done:${(currentIdentity || '').toLowerCase()}`;
+}
+
+function age2DoneIds() {
+  try {
+    const list = JSON.parse(localStorage.getItem(age2DoneKey()));
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function renderAge2Notice(withAge) {
+  const notice = document.querySelector('#age2-notice');
+  if (!hiddenNotices.has('showAge2')) {
+    notice.hidden = true;
+    return;
+  }
+  const due = horsesAgedTwo(withAge, age2DoneIds());
+  renderAgeNotice(
+    '#age2-notice',
+    due,
+    `${due.length} Pferd${due.length === 1 ? ' ist' : 'e sind'} 2 Jahre alt`,
+    '<p>Diese Pferde sind 2 Jahre alt (abhaken mit „✓ Erledigt"):</p>',
+    (id) => {
+      try {
+        localStorage.setItem(age2DoneKey(), JSON.stringify([...new Set([...age2DoneIds(), id])]));
+      } catch { /* ohne Speicher bleibt der Eintrag stehen */ }
+      renderAge2Notice(withAge);
+    },
+  );
 }
 
 // Markiert ein einzelnes Fohlen als "Stall erledigt" (siehe
